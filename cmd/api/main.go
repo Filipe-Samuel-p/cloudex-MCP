@@ -6,28 +6,36 @@ import (
 	"net"
 	"net/http"
 
+	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/database"
 	"github.com/gorilla/mux"
 )
 
 func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprint(w, "OK, Funcionando")
+	fmt.Fprint(w, "OK, Running")
 }
 
 func main() {
-	log.Println("Iniciando Aplicação...")
+	log.Println("Starting Application...")
 	r := mux.NewRouter()
 
 	r.HandleFunc("/health", healthCheckHandler).Methods("GET")
 
 	listener, err := net.Listen("tcp", ":8080")
 	if err != nil {
-		log.Fatal("Servidor não inicializado: ", err)
+		log.Fatal("Server not initialized: ", err)
 	}
 
-	log.Println("Servidor no ar")
+	db, err := database.ConnectDB()
+	if err != nil {
+		log.Fatalf("Database connection error: %v", err)
+	}
+	defer db.Close()
+
+	log.Println("Database is up")
+	log.Println("Server is up")
 
 	if err := http.Serve(listener, r); err != nil {
-		log.Fatal("Erro durante a execução do servidor: ", err)
+		log.Fatal("Error during server execution: ", err)
 	}
 
 }
