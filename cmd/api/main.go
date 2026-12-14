@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/database"
+	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/user"
 	"github.com/gorilla/mux"
 )
 
@@ -30,8 +31,14 @@ func main() {
 		log.Fatalf("Database connection error: %v", err)
 	}
 	defer db.Close()
-
 	log.Println("Database is up")
+
+	userRepo := user.UserRepository{DB: db}
+	userService := user.UserService{UserRepository: &userRepo}
+	userHandler := user.UserHandler{UserService: &userService}
+
+	r.HandleFunc("/auth/register", userHandler.CreateNewUser).Methods("POST")
+
 	log.Println("Server is up")
 
 	if err := http.Serve(listener, r); err != nil {

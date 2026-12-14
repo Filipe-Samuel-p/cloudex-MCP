@@ -22,7 +22,7 @@ func ConnectDB() (*sqlx.DB, error) {
 	}
 
 	if err := createTables(db); err != nil {
-		log.Fatal("Error on create database tables")
+		log.Fatal("Error on create database tables: ", err)
 	}
 
 	log.Println("Tables Created")
@@ -34,7 +34,7 @@ func ConnectDB() (*sqlx.DB, error) {
 func createTables(db *sqlx.DB) error {
 	schema := `
         DO $$ BEGIN
-            CREATE TYPE user_role AS ENUM ('viewer', 'admin');
+            CREATE TYPE user_role AS ENUM ('VIEWER', 'ADMIN');
         EXCEPTION WHEN duplicate_object THEN NULL;
         END $$;
 
@@ -48,52 +48,53 @@ func createTables(db *sqlx.DB) error {
         EXCEPTION WHEN duplicate_object THEN NULL;
         END $$;
 
-        CREATE TABLE IF NOT EXISTS users (
+        CREATE TABLE IF NOT EXISTS tb_user (
             id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+            name          TEXT        NOT NULL UNIQUE,
             email         TEXT        NOT NULL UNIQUE,
             password_hash TEXT        NOT NULL,
-            role          user_role   NOT NULL DEFAULT 'viewer',
+            role          user_role   NOT NULL DEFAULT 'VIEWER',
             created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
         );
 
-        CREATE TABLE IF NOT EXISTS cloud_accounts (
+        CREATE TABLE IF NOT EXISTS tb_cloud_account (
             id          UUID           PRIMARY KEY DEFAULT gen_random_uuid(),
             provider    cloud_provider NOT NULL,
             name        TEXT           NOT NULL,
             external_id TEXT           NOT NULL,
-            created_by  UUID           REFERENCES users(id) ON DELETE SET NULL,
+            created_by  UUID           REFERENCES tb_user(id) ON DELETE SET NULL,
             created_at  TIMESTAMPTZ    NOT NULL DEFAULT now(),
             UNIQUE (provider, external_id)
         );
 
-        CREATE TABLE IF NOT EXISTS clusters (
+        CREATE TABLE IF NOT EXISTS tb_cluster (
             id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-            account_id  UUID        NOT NULL REFERENCES cloud_accounts(id) ON DELETE RESTRICT,
+            account_id  UUID        NOT NULL REFERENCES tb_cloud_account(id) ON DELETE RESTRICT,
             name        TEXT        NOT NULL,
             region      TEXT        NOT NULL,
             k8s_version TEXT,
-            created_by  UUID        REFERENCES users(id) ON DELETE SET NULL,
+            created_by  UUID        REFERENCES tb_user(id) ON DELETE SET NULL,
             created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
             UNIQUE (account_id, name)
         );
 
-        CREATE TABLE IF NOT EXISTS deployments (
+        CREATE TABLE IF NOT EXISTS tb_deployment (
             id          UUID                   PRIMARY KEY DEFAULT gen_random_uuid(),
-            cluster_id  UUID                   NOT NULL REFERENCES clusters(id) ON DELETE RESTRICT,
+            cluster_id  UUID                   NOT NULL REFERENCES tb_cluster(id) ON DELETE RESTRICT,
             name        TEXT                   NOT NULL,
             image       TEXT                   NOT NULL,
             environment deployment_environment NOT NULL DEFAULT 'dev',
             replicas    INT                    NOT NULL DEFAULT 1 CHECK (replicas >= 0),
-            created_by  UUID                   REFERENCES users(id) ON DELETE SET NULL,
+            created_by  UUID                   REFERENCES tb_user(id) ON DELETE SET NULL,
             created_at  TIMESTAMPTZ            NOT NULL DEFAULT now(),
             updated_at  TIMESTAMPTZ            NOT NULL DEFAULT now(),
             UNIQUE (cluster_id, name)
         );
 
-        CREATE INDEX IF NOT EXISTS idx_deployments_environment ON deployments(environment);
-        CREATE INDEX IF NOT EXISTS idx_cloud_accounts_created_by ON cloud_accounts(created_by);
-        CREATE INDEX IF NOT EXISTS idx_clusters_created_by ON clusters(created_by);
-        CREATE INDEX IF NOT EXISTS idx_deployments_created_by ON deployments(created_by);
+        CREATE INDEX IF NOT EXISTS idx_deployments_environment ON tb_deployment(environment);
+        CREATE INDEX IF NOT EXISTS idx_cloud_accounts_created_by ON tb_cloud_account(created_by);
+        CREATE INDEX IF NOT EXISTS idx_clusters_created_by ON tb_cluster(created_by);
+        CREATE INDEX IF NOT EXISTS idx_deployments_created_by ON tb_deployment(created_by);
     `
 	_, err := db.Exec(schema)
 	return err
