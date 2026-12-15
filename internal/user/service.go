@@ -36,5 +36,7 @@ func (s UserService) CreateNewUser(dto UserCreate) (UserResponse, error) {
 		Email:  createdUser.Email,
 	}
 
+	log.Println("User created successfully - service")
+
 	return userResponse, nil
 }
