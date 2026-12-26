@@ -3,38 +3,25 @@ package user
 import (
 	"encoding/json"
 	"net/http"
+
+	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/api"
 )
 
 type UserHandler struct {
 	UserService *UserService
 }
 
-type ErrorResponse struct {
-	Error string `json:"error"`
-}
-
-func writeJSONError(w http.ResponseWriter, message string, status int) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(ErrorResponse{Error: message})
-}
-
-func (h UserHandler) CreateNewUser(w http.ResponseWriter, r *http.Request) {
-	defer r.Body.Close()
-
+func (h UserHandler) CreateNewUser(w http.ResponseWriter, r *http.Request) error {
 	var newUser UserCreate
 	if err := json.NewDecoder(r.Body).Decode(&newUser); err != nil {
-		http.Error(w, "JSON inválido", http.StatusBadRequest)
-		return
+		return ErrInvalidJSON
 	}
 
-	userResp, err := h.UserService.CreateNewUser(newUser)
+	userResp, err := h.UserService.CreateNewUser(r.Context(), newUser)
 	if err != nil {
-		writeJSONError(w, "Erro interno ao salvar usuário", http.StatusInternalServerError)
-		return
+		return err
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(userResp)
+	api.WriteJSON(w, http.StatusCreated, userResp)
+	return nil
 }

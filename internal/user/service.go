@@ -1,42 +1,34 @@
 package user
 
 import (
-	"log"
+	"context"
+	"fmt"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
-type UserService struct {
-	UserRepository *UserRepository
+type Repository interface {
+	Insert(ctx context.Context, u UserCreate) (UserResponse, error)
 }
 
-func (s UserService) CreateNewUser(dto UserCreate) (UserResponse, error) {
-	hashPassword, err := bcrypt.GenerateFromPassword([]byte(dto.Password), bcrypt.DefaultCost)
+type UserService struct {
+	Repo Repository
+}
+
+func (s *UserService) CreateNewUser(ctx context.Context, u UserCreate) (UserResponse, error) {
+	if u.Email == "" {
+		return UserResponse{}, ErrEmailRequired
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(u.Password), bcrypt.DefaultCost)
 	if err != nil {
-		log.Printf("Error hashing the password: %v", err)
-		return UserResponse{}, err
+		return UserResponse{}, fmt.Errorf("gerando hash da senha: %w", err)
 	}
+	u.Password = string(hash)
 
-	newUser := User{
-		Name:     dto.Name,
-		Email:    dto.Email,
-		Password: string(hashPassword),
-		Role:     ViewerRole,
-	}
-
-	createdUser, err := s.UserRepository.CreateNewUser(newUser)
+	resp, err := s.Repo.Insert(ctx, u)
 	if err != nil {
-		log.Printf("Error on create new user - service: %v", err)
-		return UserResponse{}, err
+		return UserResponse{}, fmt.Errorf("criando usuário: %w", err)
 	}
-
-	userResponse := UserResponse{
-		UserID: createdUser.UserID,
-		Name:   createdUser.Name,
-		Email:  createdUser.Email,
-	}
-
-	log.Println("User created successfully - service")
-
-	return userResponse, nil
+	return resp, nil
 }
