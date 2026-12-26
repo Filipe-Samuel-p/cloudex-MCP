@@ -1,31 +1,35 @@
 package user
 
-import "github.com/jmoiron/sqlx"
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/lib/pq"
+)
 
 type UserRepository struct {
-	DB *sqlx.DB
+	DB *sql.DB
 }
 
-func (r UserRepository) CreateNewUser(newUser User) (User, error) {
+// Insert grava o usuário. u.Password já deve chegar como hash.
+func (r *UserRepository) Insert(ctx context.Context, u UserCreate) (UserResponse, error) {
+	resp := UserResponse{Name: u.Name, Email: u.Email}
+	err := r.DB.QueryRowContext(ctx,
+		`INSERT INTO tb_user (name, email, password_hash) VALUES ($1, $2, $3)
+		 ON CONFLICT (email) DO NOTHING RETURNING id`,
+		u.Name, u.Email, u.Password).Scan(&resp.UserID)
 
-	query := `INSERT INTO tb_user (name, email, password_hash, role) 
-	          VALUES ($1, $2, $3, $4)
-	          RETURNING *` //Precisa para retornar o valor
-
-	var createdUser User
-
-	err := r.DB.Get(
-		&createdUser,
-		query,
-		newUser.Name,
-		newUser.Email,
-		newUser.Password,
-		newUser.Role,
-	)
-
-	if err != nil {
-		return User{}, err
+	if errors.Is(err, sql.ErrNoRows) { // nada inserido: email repetido
+		return UserResponse{}, ErrEmailTaken
 	}
-
-	return createdUser, nil
+	var pqErr *pq.Error
+	if errors.As(err, &pqErr) && pqErr.Constraint == "tb_user_name_key" {
+		return UserResponse{}, ErrNameTaken
+	}
+	if err != nil {
+		return UserResponse{}, fmt.Errorf("insert user: %w", err)
+	}
+	return resp, nil
 }
