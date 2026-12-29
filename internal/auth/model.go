@@ -6,5 +6,5 @@ type LoginRequest struct {
 }
 
 type LoginResponse struct {
-	AccessToken string `json:"token"`
+	AccessToken string `json:"access_token"`
 }
