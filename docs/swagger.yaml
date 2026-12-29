@@ -1,0 +1,123 @@
+basePath: /
+definitions:
+  api.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  auth.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  auth.LoginResponse:
+    properties:
+      access_token:
+        type: string
+    type: object
+  user.UserCreate:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+    type: object
+  user.UserResponse:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      user_id:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: API do projeto Cloudex MCP.
+  title: Cloudex MCP API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Devolve um access token JWT (RS256) válido por 15 minutos.
+      parameters:
+      - description: Credenciais
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/auth.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.LoginResponse'
+        "400":
+          description: JSON inválido
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "401":
+          description: email ou senha inválidos
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: erro interno
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Autentica um usuário
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Dados do novo usuário
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/user.UserCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/user.UserResponse'
+        "400":
+          description: JSON inválido ou email ausente
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "409":
+          description: email ou nome já cadastrado
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+        "500":
+          description: erro interno
+          schema:
+            $ref: '#/definitions/api.ErrorResponse'
+      summary: Cadastra um usuário
+      tags:
+      - auth
+  /health:
+    get:
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK, Running
+          schema:
+            type: string
+      summary: Verifica se a aplicação está no ar
+      tags:
+      - health
+swagger: "2.0"
