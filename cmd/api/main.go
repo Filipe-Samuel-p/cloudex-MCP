@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/api"
+	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/auth"
 	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/database"
 	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/user"
 	"github.com/gorilla/mux"
@@ -34,11 +35,15 @@ func main() {
 	defer db.Close()
 	log.Println("Database is up")
 
-	userRepo := user.UserRepository{DB: db.DB}
+	userRepo := user.UserRepository{DB: db}
 	userService := user.UserService{Repo: &userRepo}
 	userHandler := user.UserHandler{UserService: &userService}
 
+	authService := auth.AuthService{UserFinder: &userRepo}
+	authHandler := auth.AuthHandler{AuthService: &authService}
+
 	r.Handle("/auth/register", api.Handler(userHandler.CreateNewUser)).Methods("POST")
+	r.Handle("/auth/login", api.Handler(authHandler.Login)).Methods("POST")
 
 	log.Println("Server is up")
 
