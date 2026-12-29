@@ -18,6 +18,11 @@ func (e *Error) Error() string {
 	return e.Message
 }
 
+// ErrorResponse é o corpo JSON devolvido em caso de erro
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
+
 // Handler é um handler HTTP que pode retornar erro
 type Handler func(w http.ResponseWriter, r *http.Request) error
 
@@ -35,7 +40,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Printf("%s %s -> %d: %v", r.Method, r.URL.Path, status, err)
-	WriteJSON(w, status, map[string]string{"error": message})
+	WriteJSON(w, status, ErrorResponse{Error: message})
 }
 
 func WriteJSON(w http.ResponseWriter, status int, body any) {

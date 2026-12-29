@@ -6,22 +6,36 @@ import (
 	"net"
 	"net/http"
 
+	_ "github.com/Filipe-Samuel-p/cloudex-MCP/docs"
 	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/api"
 	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/auth"
 	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/database"
 	"github.com/Filipe-Samuel-p/cloudex-MCP/internal/user"
 	"github.com/gorilla/mux"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
+// healthCheckHandler informa se a aplicação está no ar.
+//
+//	@Summary	Verifica se a aplicação está no ar
+//	@Tags		health
+//	@Produce	plain
+//	@Success	200	{string}	string	"OK, Running"
+//	@Router		/health [get]
 func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, "OK, Running")
 }
 
+// @title			Cloudex MCP API
+// @version		1.0
+// @description	API do projeto Cloudex MCP.
+// @BasePath		/
 func main() {
 	log.Println("Starting Application...")
 	r := mux.NewRouter()
 
 	r.HandleFunc("/health", healthCheckHandler).Methods("GET")
+	r.PathPrefix("/swagger/").Handler(httpSwagger.WrapHandler).Methods("GET")
 
 	listener, err := net.Listen("tcp", ":8080")
 	if err != nil {
