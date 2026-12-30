@@ -37,3 +37,8 @@ func (h UserHandler) CreateNewUser(w http.ResponseWriter, r *http.Request) error
 	api.WriteJSON(w, http.StatusCreated, userResp)
 	return nil
 }
+
+func (h UserHandler) GetCurrentUser(w http.ResponseWriter, r *http.Request) error {
+
+	return nil
+}

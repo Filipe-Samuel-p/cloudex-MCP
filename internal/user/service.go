@@ -4,11 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Repository interface {
 	Insert(ctx context.Context, u UserCreate) (UserResponse, error)
+	FindByID(ctx context.Context, userID uuid.UUID) (UserResponse, error)
 }
 
 type UserService struct {
@@ -31,4 +34,19 @@ func (s *UserService) CreateNewUser(ctx context.Context, u UserCreate) (UserResp
 		return UserResponse{}, fmt.Errorf("criando usuário: %w", err)
 	}
 	return resp, nil
+}
+
+func (s *UserService) GetUserByID(ctx context.Context, token jwt.Token) (UserResponse, error) {
+
+	stringUserID, err := token.Claims.GetSubject()
+	if err != nil {
+		return UserResponse{}, fmt.Errorf("obtendo ID do usuário: %w", err)
+	}
+
+	userID, err := uuid.Parse(stringUserID)
+	if err != nil {
+		return UserResponse{}, fmt.Errorf("ID do usuário inválido: %w", err)
+	}
+
+	return s.Repo.FindByID(ctx, userID)
 }
