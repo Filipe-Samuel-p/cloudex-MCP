@@ -2,6 +2,8 @@ package user
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -36,7 +38,7 @@ func (s *UserService) CreateNewUser(ctx context.Context, u UserCreate) (UserResp
 	return resp, nil
 }
 
-func (s *UserService) GetUserByID(ctx context.Context, token jwt.Token) (UserResponse, error) {
+func (s *UserService) GetCurrentUser(ctx context.Context, token jwt.Token) (UserResponse, error) {
 
 	stringUserID, err := token.Claims.GetSubject()
 	if err != nil {
@@ -48,5 +50,12 @@ func (s *UserService) GetUserByID(ctx context.Context, token jwt.Token) (UserRes
 		return UserResponse{}, fmt.Errorf("ID do usuário inválido: %w", err)
 	}
 
-	return s.Repo.FindByID(ctx, userID)
+	resp, err := s.Repo.FindByID(ctx, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return UserResponse{}, fmt.Errorf("buscando usuário: %w: %w", ErrUserNotFound, err)
+	}
+	if err != nil {
+		return UserResponse{}, fmt.Errorf("buscando usuário: %w", err)
+	}
+	return resp, nil
 }

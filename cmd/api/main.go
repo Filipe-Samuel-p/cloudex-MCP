@@ -30,6 +30,11 @@ func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
 // @version		1.0
 // @description	API do projeto Cloudex MCP.
 // @BasePath		/
+//
+// @securityDefinitions.apikey	BearerAuth
+// @in							header
+// @name						Authorization
+// @description				Informe "Bearer <token>"
 func main() {
 	log.Println("Starting Application...")
 	r := mux.NewRouter()
@@ -59,7 +64,13 @@ func main() {
 	r.Handle("/auth/register", api.Handler(userHandler.CreateNewUser)).Methods("POST")
 	r.Handle("/auth/login", api.Handler(authHandler.Login)).Methods("POST")
 
+	// Rotas que exigem um access token válido
+	protected := r.NewRoute().Subrouter()
+	protected.Use(auth.RequireAuth)
+	protected.Handle("/users/me", api.Handler(userHandler.GetCurrentUser)).Methods("GET")
+
 	log.Println("Server is up")
+	log.Println("Doc local URL: http://localhost:8080/swagger/")
 
 	if err := http.Serve(listener, r); err != nil {
 		log.Fatal("Error during server execution: ", err)

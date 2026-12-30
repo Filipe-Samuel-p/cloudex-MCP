@@ -11,4 +11,5 @@ var (
 	ErrEmailRequired = &api.Error{Status: http.StatusBadRequest, Message: "email é obrigatório"}
 	ErrEmailTaken    = &api.Error{Status: http.StatusConflict, Message: "email já cadastrado"}
 	ErrNameTaken     = &api.Error{Status: http.StatusConflict, Message: "nome já cadastrado"}
+	ErrUserNotFound  = &api.Error{Status: http.StatusNotFound, Message: "usuário não encontrado"}
 )
