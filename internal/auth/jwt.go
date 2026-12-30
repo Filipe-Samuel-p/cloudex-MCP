@@ -47,6 +47,30 @@ func CreateAccessToken(user user.User) (string, error) {
 
 }
 
+func ValidateAccessToken(tokenString string) (*jwt.Token, error) {
+	rawKey := os.Getenv("PUBLIC_KEY")
+	if rawKey == "" {
+		return nil, errors.New("JWT public key not found in the environment")
+	}
+
+	publicKey, err := jwt.ParseRSAPublicKeyFromPEM([]byte(rawKey))
+	if err != nil {
+		return nil, fmt.Errorf("reading public key: %w", err)
+	}
+
+	token, err := jwt.ParseWithClaims(tokenString, &PersonalClaims{},
+		func(*jwt.Token) (any, error) { return publicKey, nil },
+		jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}),
+		jwt.WithIssuer("auth-api"),
+		jwt.WithExpirationRequired(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("validating token: %w: %w", ErrInvalidToken, err)
+	}
+
+	return token, nil
+}
+
 func signToken(token *jwt.Token) (string, error) { // função responsável por assinar o token
 	if token == nil {
 		return "", errors.New("token cannot be null")

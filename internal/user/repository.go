@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 	"github.com/lib/pq"
 )
@@ -46,4 +47,21 @@ func (r *UserRepository) FindByEmail(ctx context.Context, email string) (User, e
 		return User{}, fmt.Errorf("find user by email: %w", err)
 	}
 	return u, nil
+}
+
+func (r *UserRepository) FindByID(ctx context.Context, userID uuid.UUID) (UserResponse, error) {
+	var u User
+	query := `SELECT id, name, email, password_hash, role, created_at
+		 FROM tb_user WHERE id = $1`
+
+	err := r.DB.GetContext(ctx, &u, query, userID)
+	if err != nil {
+		return UserResponse{}, fmt.Errorf("find user by id: %w", err)
+	}
+
+	return UserResponse{
+		UserID: u.UserID,
+		Name:   u.Name,
+		Email:  u.Email,
+	}, nil
 }
